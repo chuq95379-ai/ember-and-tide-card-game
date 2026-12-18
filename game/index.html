@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember &amp; Tide</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Georgia, "Times New Roman", serif;
+    background: radial-gradient(1200px 700px at 50% 20%, #274b5c 0%, #12262f 55%, #0a171d 100%);
+    color: #f3e9d2; min-height: 100vh; overflow-x: hidden;
+  }
+  .screen { display: none; min-height: 100vh; padding: 28px 20px 40px; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; }
+  h1.logo { font-size: 84px; letter-spacing: 2px; margin-top: 9vh; text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+  h1.logo .ember { color: #ff9a3c; } h1.logo .tide { color: #57c7e3; }
+  .tagline { font-style: italic; font-size: 22px; color: #cfe3e8; margin: 14px 0 34px; }
+  .rules { max-width: 640px; background: rgba(0,0,0,.32); border: 1px solid #4a6b74; border-radius: 14px;
+           padding: 20px 26px; line-height: 1.65; font-size: 17px; }
+  .rules b { color: #ffd27a; }
+  button.big { margin-top: 34px; font-family: inherit; font-size: 24px; padding: 14px 46px; cursor: pointer;
+    color: #1c1206; background: linear-gradient(180deg,#ffd27a,#f09a3e); border: none; border-radius: 999px;
+    box-shadow: 0 6px 22px rgba(240,154,62,.45); }
+  button.big:hover { filter: brightness(1.08); }
+  .hint { margin-top: 16px; color: #9db8be; font-size: 14px; }
+
+  #table { justify-content: space-between; }
+  .bar { width: min(1060px, 96vw); display: flex; justify-content: space-between; align-items: center; }
+  .who { font-size: 22px; } .who small { display: block; color: #9db8be; font-size: 13px; letter-spacing: 2px; }
+  .life { font-size: 34px; font-weight: bold; }
+  .life .heart { color: #ff6b6b; } .embers { color: #ffb14e; font-size: 20px; margin-left: 18px; }
+  .hand { display: flex; gap: 14px; justify-content: center; min-height: 196px; margin: 10px 0; }
+  .card { width: 138px; height: 196px; border-radius: 14px; padding: 10px 12px; position: relative;
+    border: 2px solid rgba(255,255,255,.35); box-shadow: 0 10px 24px rgba(0,0,0,.45); flex: none; }
+  .card .cost { position: absolute; top: 8px; right: 10px; width: 30px; height: 30px; border-radius: 50%;
+    background: #ffb14e; color: #331d00; font-weight: bold; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+  .card .suit { font-size: 44px; line-height: 1; margin-top: 6px; }
+  .card .name { font-size: 18px; font-weight: bold; margin-top: 8px; min-height: 44px; }
+  .card .flavor { font-size: 12.5px; font-style: italic; opacity: .85; line-height: 1.35; }
+  .card .power { position: absolute; bottom: 8px; left: 12px; font-size: 30px; font-weight: bold; }
+  .card .power small { font-size: 11px; letter-spacing: 1px; display: block; opacity: .8; }
+  .card.ember { background: linear-gradient(160deg,#7a2d10,#c95a1e); }
+  .card.tide  { background: linear-gradient(160deg,#0f4258,#1e7fa3); }
+  .card.root  { background: linear-gradient(160deg,#24451e,#4d7c3a); }
+  .card.gale  { background: linear-gradient(160deg,#4a3f6b,#7d6fb8); }
+  .card.back  { background: repeating-linear-gradient(45deg,#17333d 0 10px,#1e4250 10px 20px); }
+  #playerHand .card { cursor: pointer; transition: transform .15s; }
+  #playerHand .card:hover { transform: translateY(-14px); }
+  #playerHand .card.unaffordable { filter: grayscale(.75) brightness(.65); cursor: not-allowed; }
+  #playerHand .card.unaffordable:hover { transform: none; }
+  .arena { width: min(1060px,96vw); display: flex; align-items: center; justify-content: center; gap: 34px; min-height: 216px; }
+  .slot { width: 138px; height: 196px; border: 2px dashed rgba(255,255,255,.3); border-radius: 14px;
+          display: flex; align-items: center; justify-content: center; color: #9db8be; font-style: italic; }
+  .versus { font-size: 40px; color: #ffd27a; font-style: italic; }
+  #log { width: min(1060px,96vw); text-align: center; font-size: 20px; min-height: 30px; color: #ffe9bd; }
+  .endTitle { font-size: 76px; margin-top: 16vh; }
+  .endSub { font-size: 22px; font-style: italic; color: #cfe3e8; margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<section id="title" class="screen">
+  <h1 class="logo"><span class="ember">Ember</span> &amp; <span class="tide">Tide</span></h1>
+  <p class="tagline">Out-clash the Tide Keeper, one card at a time.</p>
+  <div class="rules">
+    You and the Keeper start with <b>20 life</b> and <b>5 cards</b>. Each round your
+    <b>embers</b> grow; play one card you can afford and the Keeper answers.
+    Higher <b>power</b> wins the clash and deals the difference as damage.
+    Suit advantage adds <b>+2 power</b>: Ember burns Root, Root drinks Tide,
+    Tide douses Ember — and Gale scatters them all, but blows frail.
+    Reduce the Keeper to 0 life before the tide takes you.
+  </div>
+  <button class="big" id="startBtn">Begin the duel</button>
+  <p class="hint">Click a card, or press 1–5. Sound on for the full clash.</p>
+</section>
+
+<section id="table" class="screen">
+  <div class="bar">
+    <div class="who">The Tide Keeper<small>KEEPER OF THE DEEP</small></div>
+    <div><span class="life"><span class="heart">♥</span> <span id="foeLife">20</span></span></div>
+  </div>
+  <div class="hand" id="foeHand"></div>
+  <div class="arena">
+    <div class="slot" id="foeSlot">Keeper waits…</div>
+    <div class="versus">vs</div>
+    <div class="slot" id="playerSlot">Your card</div>
+  </div>
+  <p id="log">Choose a card to clash.</p>
+  <div class="hand" id="playerHand"></div>
+  <div class="bar">
+    <div class="who">You<small>EMBERBEARER</small></div>
+    <div><span class="life"><span class="heart">♥</span> <span id="playerLife">20</span></span>
+    <span class="embers">🔥 <span id="embers">3</span> embers</span></div>
+  </div>
+</section>
+
+<section id="win" class="screen">
+  <h1 class="endTitle" style="color:#ffd27a">🏆 Victory!</h1>
+  <p class="endSub">The tide recedes. The ember still burns — because of you.</p>
+  <button class="big" onclick="startGame()">Play again</button>
+</section>
+
+<section id="lose" class="screen">
+  <h1 class="endTitle" style="color:#57c7e3">🌊 Defeat</h1>
+  <p class="endSub">The deep claims another ember. Shuffle up and try again.</p>
+  <button class="big" onclick="startGame()">Play again</button>
+</section>
+
+<script>
+"use strict";
+const SUITS = {
+  ember: { icon: "🔥", beats: "root" },
+  root:  { icon: "🌿", beats: "tide" },
+  tide:  { icon: "🌊", beats: "ember" },
+  gale:  { icon: "🌀", beats: null } // gale scatters every suit for +2, handled below
+};
+const NAMES = {
+  ember: ["Cinder Imp","Coal Knight","Magma Hound","Phoenix Herald","Sunforge Titan","Spark Dancer","Ash Revenant","Blaze Oracle"],
+  tide:  ["Foam Sprite","Reef Warden","Current Rider","Abyss Leviathan","Moonlit Siren","Kelp Shaman","Storm Surge","Pearl Diver"],
+  root:  ["Moss Golem","Thorn Archer","Ancient Oak","Spore Witch","Briar Wolf","Stone Gardener","Fern Druid","Root Colossus"],
+  gale:  ["Zephyr Fox","Cloud Shepherd","Cyclone Djinn","Feather Rogue","Tempest Owl","Mist Walker","Sky Serpent","Gust Gambler"]
+};
+const FLAVOR = {
+  ember: "It only knows one word: more.",
+  tide: "The sea always collects its debts.",
+  root: "Patient. Hungry. Patient.",
+  gale: "Here, gone, and laughing about it."
+};
+let deck, playerHand, foeHand, playerLife, foeLife, round, busy;
+
+function buildDeck() {
+  const cards = [];
+  for (const suit of Object.keys(SUITS)) {
+    NAMES[suit].forEach((name, i) => {
+      const power = suit === "gale" ? 2 + i : 3 + i;          // gale is frail
+      const cost = Math.max(1, Math.round(power * 0.55));      // stronger costs more
+      cards.push({ suit, name, power, cost, flavor: FLAVOR[suit] });
+    });
+  }
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  return cards;
+}
+function embers() { return Math.min(8, 2 + round); }
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+}
+function cardHTML(c) {
+  return `<div class="cost">${c.cost}</div><div class="suit">${SUITS[c.suit].icon}</div>
+    <div class="name">${c.name}</div><div class="flavor">${c.flavor}</div>
+    <div class="power"><small>POWER</small>${c.power}</div>`;
+}
+function render() {
+  document.getElementById("playerLife").textContent = Math.max(0, playerLife);
+  document.getElementById("foeLife").textContent = Math.max(0, foeLife);
+  document.getElementById("embers").textContent = embers();
+  document.getElementById("foeHand").innerHTML =
+    foeHand.map(() => `<div class="card back"></div>`).join("");
+  document.getElementById("playerHand").innerHTML = playerHand.map((c, i) =>
+    `<div class="card ${c.suit}${c.cost > embers() ? " unaffordable" : ""}" data-i="${i}">${cardHTML(c)}</div>`).join("");
+  document.querySelectorAll("#playerHand .card").forEach(el =>
+    el.addEventListener("click", () => playCard(+el.dataset.i)));
+}
+function log(msg) { document.getElementById("log").textContent = msg; }
+
+let audioCtx = null;
+function tone(freq, dur, type) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* sound is optional */ }
+}
+
+function effectivePower(card, opponent) {
+  let p = card.power;
+  if (SUITS[card.suit].beats === opponent.suit) p += 2;
+  if (card.suit === "gale" && opponent.suit !== "gale") p += 2;
+  return p;
+}
+function foeChoice(playerCard) {
+  // Keeper plays the cheapest card that wins the clash, else its weakest.
+  const affordable = foeHand.filter(c => c.cost <= embers() + 1);
+  const pool = affordable.length ? affordable : foeHand;
+  const winners = pool.filter(c => effectivePower(c, playerCard) > effectivePower(playerCard, c))
+                      .sort((a, b) => a.power - b.power);
+  const pick = winners[0] || [...pool].sort((a, b) => a.power - b.power)[0];
+  foeHand.splice(foeHand.indexOf(pick), 1);
+  return pick;
+}
+function playCard(i) {
+  if (busy || !playerHand[i]) return;
+  const mine = playerHand[i];
+  if (mine.cost > embers()) { log(`Not enough embers for ${mine.name} (needs ${mine.cost}).`); tone(160, .2, "square"); return; }
+  busy = true;
+  playerHand.splice(i, 1);
+  const theirs = foeChoice(mine);
+  const pSlot = document.getElementById("playerSlot"), fSlot = document.getElementById("foeSlot");
+  pSlot.className = "card " + mine.suit; pSlot.innerHTML = cardHTML(mine);
+  fSlot.className = "card " + theirs.suit; fSlot.innerHTML = cardHTML(theirs);
+  const myP = effectivePower(mine, theirs), foeP = effectivePower(theirs, mine);
+  tone(440, .15); setTimeout(() => tone(myP >= foeP ? 660 : 220, .3), 160);
+  if (myP > foeP) { foeLife -= (myP - foeP); log(`${mine.name} (${myP}) beats ${theirs.name} (${foeP}) — Keeper takes ${myP - foeP} damage!`); }
+  else if (foeP > myP) { playerLife -= (foeP - myP); log(`${theirs.name} (${foeP}) beats ${mine.name} (${myP}) — you take ${foeP - myP} damage!`); }
+  else log(`Dead even at ${myP} — both cards wash away.`);
+  render();
+  setTimeout(() => {
+    if (foeLife <= 0) { show("win"); tone(880, .6); busy = false; return; }
+    if (playerLife <= 0) { show("lose"); tone(110, .8, "sawtooth"); busy = false; return; }
+    while (playerHand.length < 5 && deck.length) playerHand.push(deck.pop());
+    while (foeHand.length < 5 && deck.length) foeHand.push(deck.pop());
+    if (!playerHand.length && !foeHand.length) { show(playerLife >= foeLife ? "win" : "lose"); busy = false; return; }
+    round++;
+    pSlot.className = "slot"; pSlot.textContent = "Your card";
+    fSlot.className = "slot"; fSlot.textContent = "Keeper waits…";
+    log("Choose a card to clash.");
+    render(); busy = false;
+  }, 1500);
+}
+function startGame() {
+  deck = buildDeck();
+  playerHand = deck.splice(0, 5); foeHand = deck.splice(0, 5);
+  playerLife = 20; foeLife = 20; round = 1; busy = false;
+  const pSlot = document.getElementById("playerSlot"), fSlot = document.getElementById("foeSlot");
+  pSlot.className = "slot"; pSlot.textContent = "Your card";
+  fSlot.className = "slot"; fSlot.textContent = "Keeper waits…";
+  log("Choose a card to clash.");
+  show("table"); render();
+}
+document.getElementById("startBtn").addEventListener("click", startGame);
+document.addEventListener("keydown", (e) => {
+  const active = document.querySelector(".screen.active").id;
+  if (active === "table" && /^[1-5]$/.test(e.key)) playCard(+e.key - 1);
+  if (active !== "table" && e.key === "Enter") startGame();
+});
+
+// Screenshot / preview hooks: ?screen=title|table|win|lose
+const preview = new URLSearchParams(location.search).get("screen");
+if (preview === "table") {
+  startGame();
+  // Stage a mid-clash table so screenshots show both played cards.
+  const mine = playerHand[0], theirs = foeHand[0];
+  const pSlot = document.getElementById("playerSlot"), fSlot = document.getElementById("foeSlot");
+  pSlot.className = "card " + mine.suit; pSlot.innerHTML = cardHTML(mine);
+  fSlot.className = "card " + theirs.suit; fSlot.innerHTML = cardHTML(theirs);
+  log(`${mine.name} clashes with ${theirs.name}!`);
+} else if (preview === "win" || preview === "lose") {
+  show(preview);
+} else {
+  show("title");
+}
+</script>
+</body>
+</html>
